@@ -59,7 +59,7 @@ button{cursor:pointer}
 .sub{position:relative;margin-bottom:10px}
 .sub::before{content:"";position:absolute;left:-21px;top:13px;width:11px;height:11px;border-radius:50%;background:var(--surface);border:3px solid var(--accent)}
 .subrow{display:grid;grid-template-columns:92px 1fr 104px 28px;gap:4px;align-items:center}
-.subrow input[type=time]{font-weight:800;color:var(--accent);padding:6px 4px}
+.subrow input.tm{font-weight:800;color:var(--accent);padding:6px 4px}
 .subrow input[type=number]{text-align:right}
 .x{width:36px;height:36px;border:none;background:transparent;color:var(--danger);font-size:20px;border-radius:8px}
 .addday{margin:0 0 22px;position:relative}
@@ -72,6 +72,7 @@ button{cursor:pointer}
 .toast.on{opacity:1}
 @media (min-width:0px){.top{flex-direction:column}.est{text-align:left}.est small{padding-left:8px}.subrow{grid-template-columns:84px 1fr 36px}.subrow .c{grid-column:2/3;grid-row:2}.subrow .x{grid-row:1;grid-column:3}}
 textarea{resize:none;overflow:hidden}
+.subrow input.tm{text-align:center;font-variant-numeric:tabular-nums}
 textarea.dtitle{display:block;color:var(--ink);min-height:0;margin-top:0;white-space:pre-wrap;overflow-wrap:anywhere}
 @media print{.acts,.hbtn,.addph,.addday,.x,.ph button,.toast{display:none!important}body{background:#fff}}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
@@ -114,7 +115,7 @@ textarea{font-size:14px;line-height:1.5;min-height:40px;margin-top:2px}
 .sub:last-child{margin-bottom:0}
 .sub::before{top:12px;width:9px;height:9px;left:-20px}
 .subrow{gap:6px 4px}
-.subrow input[type=time]{font-size:13px;font-weight:600;padding:7px 4px}
+.subrow input.tm{font-size:13px;font-weight:600;padding:7px 4px}
 .subrow input[type=number]{font-size:13px;width:100%}
 .x{width:34px;height:34px;font-size:18px}
 .addday{display:flex;align-items:center;min-height:30px;margin-bottom:20px}
@@ -169,7 +170,7 @@ input:focus,textarea:focus{background:var(--surface);border-color:var(--accent)}
 :root[data-theme="dark"]{--bg:#0a1626;--surface:#112238;--ink:#e8f1fb;--muted:#92a6bd;--line:#223a57;--accent:#2da6f5;--accent-text:#6fbcf7;--accent-ink:#04182b;--gold:#8fd0fb;--tint:#183050}
 .hero,.end-card{background:linear-gradient(135deg,#2eaaff,#0194f3 50%,#0a7bd6)}
 .card{box-shadow:0 1px 3px rgba(16,37,58,.05)}
-.dlabel,.est .sum,.est input,.subrow input[type=time]{color:var(--accent-text)}
+.dlabel,.est .sum,.est input,.subrow input.tm{color:var(--accent-text)}
 .end-card>span{opacity:.92}
 .card:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(1,148,243,.16)}
 @media (hover:hover){
@@ -284,7 +285,7 @@ function render(){
       <div class="est">${hasEst(d)?`<small>Estimasi biaya</small><div class="estrow"><input type="number" min="0" step="10000" inputmode="numeric" data-f="cost" data-g="day" placeholder="Rp0" value="${d.cost||''}" aria-label="Estimasi biaya hari ${i+1}"><button class="x" data-a="delest" aria-label="Hapus estimasi biaya">×</button></div>`:`<button class="btn mini" data-a="addest">＋ Estimasi biaya</button>`}<small class="ic" data-ic="${i}"${icost(d)>0?'':' hidden'}>+ ${rp(icost(d))} dari kegiatan</small></div></div>
       <textarea data-f="note" data-g="day" placeholder="Rencana atau catatan hari ini" aria-label="Catatan hari ${i+1}">${esc(d.note)}</textarea>
       ${photos(d.photos)}
-      ${d.items.length?`<div class="subs">${d.items.map((x,j)=>`<div class="sub" data-i="${j}"><div class="subrow"><input type="time" data-f="time" data-g="item" value="${esc(x.time)}" aria-label="Jam"><input data-f="name" data-g="item" placeholder="Kegiatan / tempat" value="${esc(x.name)}" aria-label="Kegiatan"><button class="x" data-a="delitem" aria-label="Hapus kegiatan">×</button></div><div class="subest">${hasEst(x)?`<input type="number" min="0" step="5000" inputmode="numeric" data-f="cost" data-g="item" placeholder="Rp0" value="${x.cost||''}" aria-label="Estimasi biaya kegiatan"><button class="x" data-a="delcost" aria-label="Hapus estimasi biaya">×</button>`:`<button class="btn mini" data-a="addcost">＋ Estimasi biaya</button>`}</div>${photos(x.photos||[])}</div>`).join('')}</div>`:''}
+      ${d.items.length?`<div class="subs">${d.items.map((x,j)=>`<div class="sub" data-i="${j}"><div class="subrow"><input class="tm" type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="--:--" data-f="time" data-g="item" value="${esc(x.time)}" aria-label="Jam (24 jam, contoh 14:30)"><input data-f="name" data-g="item" placeholder="Kegiatan / tempat" value="${esc(x.name)}" aria-label="Kegiatan"><button class="x" data-a="delitem" aria-label="Hapus kegiatan">×</button></div><div class="subest">${hasEst(x)?`<input type="number" min="0" step="5000" inputmode="numeric" data-f="cost" data-g="item" placeholder="Rp0" value="${x.cost||''}" aria-label="Estimasi biaya kegiatan"><button class="x" data-a="delcost" aria-label="Hapus estimasi biaya">×</button>`:`<button class="btn mini" data-a="addcost">＋ Estimasi biaya</button>`}</div>${photos(x.photos||[])}</div>`).join('')}</div>`:''}
       <button class="btn solid wide" data-a="additem">＋ Tambah kegiatan</button><div class="acts">${d.items.length>1?'<button class="btn" data-a="sort">Urutkan jam</button>':''}${S.days.length>1?'<button class="btn warn" data-a="delday">Hapus hari</button>':''}</div>
     </div></div>`;
   });
@@ -306,7 +307,7 @@ $('hero').addEventListener('click',e=>{if(e.target.closest('[data-a="delcover"]'
 $('hero').addEventListener('change',async e=>{const t=e.target;if(!t.matches('[data-cover]')||!t.files[0])return;const b=await shrink(t.files[0],1000);const u=b&&await toUrl(b);if(u){S.cover=u;save();render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('dtitle')){e.preventDefault();return}if(e.key==='Enter'&&e.target.matches&&e.target.matches('label[tabindex]'))e.target.querySelector('input').click()});
 J.addEventListener('input',e=>{
-  const t=e.target,f=t.dataset.f;if(t.classList.contains('dtitle')&&t.value.includes('\n'))t.value=t.value.replace(/\s*\n+\s*/g,' ');if(t.tagName==='TEXTAREA')grow(t);if(!f||!editable)return;
+  const t=e.target,f=t.dataset.f;if(t.classList.contains('tm')){const g=t.value.replace(/\D/g,'').slice(0,4);const fv=g.length>2?g.slice(0,2)+':'+g.slice(2):g;if(t.value!==fv)t.value=fv}if(t.classList.contains('dtitle')&&t.value.includes('\n'))t.value=t.value.replace(/\s*\n+\s*/g,' ');if(t.tagName==='TEXTAREA')grow(t);if(!f||!editable)return;
   const dn=t.closest('[data-d]'),d=dn&&S.days[+dn.dataset.d];
   const v=t.type==='number'?(+t.value||0):t.value;
   if(t.dataset.g==='root'){S[f]=v;if(f==='title'){const h=document.querySelector('[data-herotitle]');if(h)h.textContent=v||'Mau ke mana?'}}
@@ -315,6 +316,13 @@ J.addEventListener('input',e=>{
   if(f==='start')refreshLabels();
   if(f==='cost')refresh();
   save();
+});
+J.addEventListener('focusout',e=>{
+  const t=e.target;if(!editable||!t.classList||!t.classList.contains('tm'))return;
+  const g=t.value.replace(/\D/g,'');let v='';
+  if(g){let h,m;if(g.length<=2){h=+g;m=0}else{h=+g.slice(0,g.length-2);m=+g.slice(-2)}
+    v=String(Math.min(h,23)).padStart(2,'0')+':'+String(Math.min(m,59)).padStart(2,'0')}
+  if(v!==t.value){t.value=v;t.dispatchEvent(new Event('input',{bubbles:true}))}
 });
 J.addEventListener('click',e=>{if(!editable&&!e.target.closest('[data-a="copy"],[data-a="print"]'))return;
   const dn=e.target.closest('[data-d]'),d=dn&&S.days[+dn.dataset.d];
