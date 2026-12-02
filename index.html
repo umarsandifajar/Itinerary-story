@@ -73,6 +73,14 @@ button{cursor:pointer}
 @media (min-width:0px){.top{flex-direction:column}.est{text-align:left}.est small{padding-left:8px}.subrow{grid-template-columns:84px 1fr 36px}.subrow .c{grid-column:2/3;grid-row:2}.subrow .x{grid-row:1;grid-column:3}}
 textarea{resize:none;overflow:hidden}
 .subrow input.tm{text-align:center;font-variant-numeric:tabular-nums}
+.subrow{align-items:start}
+textarea.nm{display:block;color:inherit;min-height:0;margin-top:0;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.car{position:absolute;left:17px;top:0;width:20px;height:36px;margin-left:-10px;z-index:6;pointer-events:none;will-change:transform}
+.car.go{transition:transform .35s cubic-bezier(.22,.8,.3,1)}
+.car svg{display:block;width:100%;height:100%;transition:transform .4s;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.car.up svg{transform:rotate(180deg)}
+@media print{.car{display:none!important}}
+@media (prefers-reduced-motion:reduce){.car.go,.car svg{transition:none}}
 textarea.dtitle{display:block;color:var(--ink);min-height:0;margin-top:0;white-space:pre-wrap;overflow-wrap:anywhere}
 @media print{.acts,.hbtn,.addph,.addday,.x,.ph button,.toast{display:none!important}body{background:#fff}}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
@@ -263,6 +271,26 @@ const save=()=>{
 };
 const grow=el=>{el.style.height='auto';el.style.height=(el.scrollHeight+el.offsetHeight-el.clientHeight)+'px'};
 const growAll=()=>document.querySelectorAll('textarea').forEach(grow);
+const car=document.createElement('div');car.className='car';car.setAttribute('aria-hidden','true');
+car.innerHTML='<svg viewBox="0 0 20 36" xmlns="http://www.w3.org/2000/svg"><g fill="#1f2937"><rect x="0.5" y="6" width="3" height="8" rx="1.2"/><rect x="16.5" y="6" width="3" height="8" rx="1.2"/><rect x="0.5" y="22" width="3" height="8" rx="1.2"/><rect x="16.5" y="22" width="3" height="8" rx="1.2"/></g><rect x="2" y="1" width="16" height="34" rx="7" fill="#ff7a00" stroke="#fff" stroke-width="1.2"/><path d="M5 21.5h10l-1.6 6.5H6.6z" fill="#bfe6ff"/><rect x="5.5" y="8" width="9" height="4" rx="1.2" fill="#bfe6ff" opacity=".85"/><rect x="5" y="13" width="10" height="7" rx="2" fill="#ff9c3a"/><circle cx="5.5" cy="32" r="1.5" fill="#ffe066"/><circle cx="14.5" cy="32" r="1.5" fill="#ffe066"/><rect x="4.5" y="2.6" width="3" height="1.6" rx=".8" fill="#ef4444"/><rect x="12.5" y="2.6" width="3" height="1.6" rx=".8" fill="#ef4444"/></svg>';
+let carRaf=0,lastSY=0;
+function moveCar(){
+  carRaf=0;
+  const j=$('j'),s0=j&&j.querySelector('.bullet.start'),e0=j&&j.querySelector('.bullet.end');
+  if(!s0||!e0||!car.isConnected)return;
+  const jr=j.getBoundingClientRect(),sr=s0.getBoundingClientRect(),er=e0.getBoundingClientRect();
+  const y0=sr.top-jr.top+sr.height/2,y1=er.top-jr.top+er.height/2;
+  const vh=window.innerHeight,sy=window.scrollY,mx=Math.max(1,document.documentElement.scrollHeight-vh);
+  const p=Math.min(1,Math.max(0,sy/mx));
+  const y=Math.min(y1,Math.max(y0,vh*(0.3+0.5*p)-jr.top));
+  car.style.transform='translate3d(0,'+(y-18)+'px,0)';
+  if(sy!==lastSY){car.classList.toggle('up',sy<lastSY);lastSY=sy}
+  if(!car.dataset.ready){car.dataset.ready='1';requestAnimationFrame(()=>requestAnimationFrame(()=>car.classList.add('go')))}
+}
+const reqCar=()=>{if(!carRaf)carRaf=requestAnimationFrame(moveCar)};
+window.addEventListener('scroll',reqCar,{passive:true});
+window.addEventListener('resize',reqCar);
+if(window.ResizeObserver)new ResizeObserver(reqCar).observe($('j'));
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rp=n=>'Rp'+Math.round(n||0).toLocaleString('id-ID');
 const icost=d=>d.items.reduce((a,x)=>a+(+x.cost||0),0);const hasEst=o=>!!(o.est||+o.cost>0);const dcost=d=>(+d.cost||0)+icost(d);
@@ -285,7 +313,7 @@ function render(){
       <div class="est">${hasEst(d)?`<small>Estimasi biaya</small><div class="estrow"><input type="number" min="0" step="10000" inputmode="numeric" data-f="cost" data-g="day" placeholder="Rp0" value="${d.cost||''}" aria-label="Estimasi biaya hari ${i+1}"><button class="x" data-a="delest" aria-label="Hapus estimasi biaya">×</button></div>`:`<button class="btn mini" data-a="addest">＋ Estimasi biaya</button>`}<small class="ic" data-ic="${i}"${icost(d)>0?'':' hidden'}>+ ${rp(icost(d))} dari kegiatan</small></div></div>
       <textarea data-f="note" data-g="day" placeholder="Rencana atau catatan hari ini" aria-label="Catatan hari ${i+1}">${esc(d.note)}</textarea>
       ${photos(d.photos)}
-      ${d.items.length?`<div class="subs">${d.items.map((x,j)=>`<div class="sub" data-i="${j}"><div class="subrow"><input class="tm" type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="--:--" data-f="time" data-g="item" value="${esc(x.time)}" aria-label="Jam (24 jam, contoh 14:30)"><input data-f="name" data-g="item" placeholder="Kegiatan / tempat" value="${esc(x.name)}" aria-label="Kegiatan"><button class="x" data-a="delitem" aria-label="Hapus kegiatan">×</button></div><div class="subest">${hasEst(x)?`<input type="number" min="0" step="5000" inputmode="numeric" data-f="cost" data-g="item" placeholder="Rp0" value="${x.cost||''}" aria-label="Estimasi biaya kegiatan"><button class="x" data-a="delcost" aria-label="Hapus estimasi biaya">×</button>`:`<button class="btn mini" data-a="addcost">＋ Estimasi biaya</button>`}</div>${photos(x.photos||[])}</div>`).join('')}</div>`:''}
+      ${d.items.length?`<div class="subs">${d.items.map((x,j)=>`<div class="sub" data-i="${j}"><div class="subrow"><input class="tm" type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="--:--" data-f="time" data-g="item" value="${esc(x.time)}" aria-label="Jam (24 jam, contoh 14:30)"><textarea class="nm" rows="1" data-f="name" data-g="item" placeholder="Kegiatan / tempat" aria-label="Kegiatan">${esc(x.name)}</textarea><button class="x" data-a="delitem" aria-label="Hapus kegiatan">×</button></div><div class="subest">${hasEst(x)?`<input type="number" min="0" step="5000" inputmode="numeric" data-f="cost" data-g="item" placeholder="Rp0" value="${x.cost||''}" aria-label="Estimasi biaya kegiatan"><button class="x" data-a="delcost" aria-label="Hapus estimasi biaya">×</button>`:`<button class="btn mini" data-a="addcost">＋ Estimasi biaya</button>`}</div>${photos(x.photos||[])}</div>`).join('')}</div>`:''}
       <button class="btn solid wide" data-a="additem">＋ Tambah kegiatan</button><div class="acts">${d.items.length>1?'<button class="btn" data-a="sort">Urutkan jam</button>':''}${S.days.length>1?'<button class="btn warn" data-a="delday">Hapus hari</button>':''}</div>
     </div></div>`;
   });
@@ -293,6 +321,7 @@ function render(){
   h+=`<div class="node"><div class="bullet end" aria-hidden="true">⚐</div><div class="end-card"><span>Finish · ${S.days.length} hari</span><strong data-total>${rp(total())}</strong><span>Total estimasi biaya</span><div class="acts"><button class="btn" data-a="copy">Salin teks</button><button class="btn" data-a="print">Cetak / PDF</button><button class="btn warn" data-a="reset">Reset</button></div></div></div>`;
   $('j').innerHTML=h;document.body.classList.toggle('ro',!editable);if(!editable)$('j').querySelectorAll('input,textarea').forEach(e=>e.disabled=true);
   growAll();
+  $('j').appendChild(car);reqCar();
 }
 function refreshLabels(){document.querySelectorAll('[data-d] .dlabel').forEach(e=>{const i=+e.closest('[data-d]').dataset.d,dt=dateOf(i);e.innerHTML='Hari '+(i+1)+(dt?' · '+esc(dt):'')+todayTag(i);e.closest('[data-d]').classList.toggle('today',isToday(i))})}
 function refresh(){document.querySelectorAll('[data-ic]').forEach(e=>{const c=icost(S.days[+e.dataset.ic]);e.hidden=!(c>0);e.textContent='+ '+rp(c)+' dari kegiatan'});document.querySelector('[data-total]').textContent=rp(total())}
@@ -305,9 +334,9 @@ function toText(){
 const J=$('j');
 $('hero').addEventListener('click',e=>{if(e.target.closest('[data-a="delcover"]')){S.cover='';save();render()}});
 $('hero').addEventListener('change',async e=>{const t=e.target;if(!t.matches('[data-cover]')||!t.files[0])return;const b=await shrink(t.files[0],1000);const u=b&&await toUrl(b);if(u){S.cover=u;save();render()}});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('dtitle')){e.preventDefault();return}if(e.key==='Enter'&&e.target.matches&&e.target.matches('label[tabindex]'))e.target.querySelector('input').click()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&(e.target.classList.contains('dtitle')||e.target.classList.contains('nm'))){e.preventDefault();return}if(e.key==='Enter'&&e.target.matches&&e.target.matches('label[tabindex]'))e.target.querySelector('input').click()});
 J.addEventListener('input',e=>{
-  const t=e.target,f=t.dataset.f;if(t.classList.contains('tm')){const g=t.value.replace(/\D/g,'').slice(0,4);const fv=g.length>2?g.slice(0,2)+':'+g.slice(2):g;if(t.value!==fv)t.value=fv}if(t.classList.contains('dtitle')&&t.value.includes('\n'))t.value=t.value.replace(/\s*\n+\s*/g,' ');if(t.tagName==='TEXTAREA')grow(t);if(!f||!editable)return;
+  const t=e.target,f=t.dataset.f;if(t.classList.contains('tm')){const g=t.value.replace(/\D/g,'').slice(0,4);const fv=g.length>2?g.slice(0,2)+':'+g.slice(2):g;if(t.value!==fv)t.value=fv}if((t.classList.contains('dtitle')||t.classList.contains('nm'))&&t.value.includes('\n'))t.value=t.value.replace(/\s*\n+\s*/g,' ');if(t.tagName==='TEXTAREA')grow(t);if(!f||!editable)return;
   const dn=t.closest('[data-d]'),d=dn&&S.days[+dn.dataset.d];
   const v=t.type==='number'?(+t.value||0):t.value;
   if(t.dataset.g==='root'){S[f]=v;if(f==='title'){const h=document.querySelector('[data-herotitle]');if(h)h.textContent=v||'Mau ke mana?'}}
