@@ -71,6 +71,8 @@ button{cursor:pointer}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:5}
 .toast.on{opacity:1}
 @media (min-width:0px){.top{flex-direction:column}.est{text-align:left}.est small{padding-left:8px}.subrow{grid-template-columns:84px 1fr 36px}.subrow .c{grid-column:2/3;grid-row:2}.subrow .x{grid-row:1;grid-column:3}}
+textarea{resize:none;overflow:hidden}
+textarea.dtitle{display:block;color:var(--ink);min-height:0;margin-top:0;white-space:pre-wrap;overflow-wrap:anywhere}
 @media print{.acts,.hbtn,.addph,.addday,.x,.ph button,.toast{display:none!important}body{background:#fff}}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 /* Refinement: type scale, spacing, tone */
@@ -258,6 +260,8 @@ const save=()=>{
     if(error){setSt('');toast('Gagal menyimpan: '+error.message)}else setSt('Tersimpan');
   },600);
 };
+const grow=el=>{el.style.height='auto';el.style.height=(el.scrollHeight+el.offsetHeight-el.clientHeight)+'px'};
+const growAll=()=>document.querySelectorAll('textarea').forEach(grow);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rp=n=>'Rp'+Math.round(n||0).toLocaleString('id-ID');
 const icost=d=>d.items.reduce((a,x)=>a+(+x.cost||0),0);const hasEst=o=>!!(o.est||+o.cost>0);const dcost=d=>(+d.cost||0)+icost(d);
@@ -276,7 +280,7 @@ function render(){
   S.days.forEach((d,i)=>{
     const dt=dateOf(i);
     h+=`<div class="node${isToday(i)?' today':''}" data-d="${i}"><div class="bullet" aria-hidden="true">${i+1}</div><div class="card">
-      <div class="top"><div><div class="dlabel">Hari ${i+1}${dt?' · '+esc(dt):''}${todayTag(i)}</div><input class="dtitle" data-f="title" data-g="day" placeholder="Judul hari: Tiba &amp; santai di pantai" value="${esc(d.title)}" aria-label="Judul hari ${i+1}"></div>
+      <div class="top"><div><div class="dlabel">Hari ${i+1}${dt?' · '+esc(dt):''}${todayTag(i)}</div><textarea class="dtitle" rows="1" data-f="title" data-g="day" placeholder="Judul hari: Tiba &amp; santai di pantai" aria-label="Judul hari ${i+1}">${esc(d.title)}</textarea></div>
       <div class="est">${hasEst(d)?`<small>Estimasi biaya</small><div class="estrow"><input type="number" min="0" step="10000" inputmode="numeric" data-f="cost" data-g="day" placeholder="Rp0" value="${d.cost||''}" aria-label="Estimasi biaya hari ${i+1}"><button class="x" data-a="delest" aria-label="Hapus estimasi biaya">×</button></div>`:`<button class="btn mini" data-a="addest">＋ Estimasi biaya</button>`}<small class="ic" data-ic="${i}"${icost(d)>0?'':' hidden'}>+ ${rp(icost(d))} dari kegiatan</small></div></div>
       <textarea data-f="note" data-g="day" placeholder="Rencana atau catatan hari ini" aria-label="Catatan hari ${i+1}">${esc(d.note)}</textarea>
       ${photos(d.photos)}
@@ -287,6 +291,7 @@ function render(){
   h+=`<div class="addday"><button class="bullet" data-a="addday" aria-label="Tambah hari">＋</button><span>Tambah hari berikutnya</span></div>`;
   h+=`<div class="node"><div class="bullet end" aria-hidden="true">⚐</div><div class="end-card"><span>Finish · ${S.days.length} hari</span><strong data-total>${rp(total())}</strong><span>Total estimasi biaya</span><div class="acts"><button class="btn" data-a="copy">Salin teks</button><button class="btn" data-a="print">Cetak / PDF</button><button class="btn warn" data-a="reset">Reset</button></div></div></div>`;
   $('j').innerHTML=h;document.body.classList.toggle('ro',!editable);if(!editable)$('j').querySelectorAll('input,textarea').forEach(e=>e.disabled=true);
+  growAll();
 }
 function refreshLabels(){document.querySelectorAll('[data-d] .dlabel').forEach(e=>{const i=+e.closest('[data-d]').dataset.d,dt=dateOf(i);e.innerHTML='Hari '+(i+1)+(dt?' · '+esc(dt):'')+todayTag(i);e.closest('[data-d]').classList.toggle('today',isToday(i))})}
 function refresh(){document.querySelectorAll('[data-ic]').forEach(e=>{const c=icost(S.days[+e.dataset.ic]);e.hidden=!(c>0);e.textContent='+ '+rp(c)+' dari kegiatan'});document.querySelector('[data-total]').textContent=rp(total())}
@@ -299,9 +304,9 @@ function toText(){
 const J=$('j');
 $('hero').addEventListener('click',e=>{if(e.target.closest('[data-a="delcover"]')){S.cover='';save();render()}});
 $('hero').addEventListener('change',async e=>{const t=e.target;if(!t.matches('[data-cover]')||!t.files[0])return;const b=await shrink(t.files[0],1000);const u=b&&await toUrl(b);if(u){S.cover=u;save();render()}});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('label[tabindex]'))e.target.querySelector('input').click()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('dtitle')){e.preventDefault();return}if(e.key==='Enter'&&e.target.matches&&e.target.matches('label[tabindex]'))e.target.querySelector('input').click()});
 J.addEventListener('input',e=>{
-  const t=e.target,f=t.dataset.f;if(!f||!editable)return;
+  const t=e.target,f=t.dataset.f;if(t.classList.contains('dtitle')&&t.value.includes('\n'))t.value=t.value.replace(/\s*\n+\s*/g,' ');if(t.tagName==='TEXTAREA')grow(t);if(!f||!editable)return;
   const dn=t.closest('[data-d]'),d=dn&&S.days[+dn.dataset.d];
   const v=t.type==='number'?(+t.value||0):t.value;
   if(t.dataset.g==='root'){S[f]=v;if(f==='title'){const h=document.querySelector('[data-herotitle]');if(h)h.textContent=v||'Mau ke mana?'}}
@@ -394,6 +399,8 @@ async function init(){
     $('lpass').value='';$('dlg').close();editable=true;authUi();await load(true);
   });
 }
+window.addEventListener('resize',growAll);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(growAll);
 const lb=document.createElement('div');lb.className='lb';lb.hidden=true;lb.innerHTML='<img alt="Foto">';document.body.appendChild(lb);
 lb.addEventListener('click',()=>{lb.hidden=true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')lb.hidden=true});
